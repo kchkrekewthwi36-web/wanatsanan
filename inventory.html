@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คลังสินค้า</title><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet"></head><body>
+<main><h2>คลังสินค้า</h2><div id="t"></div>
+<div class="card sec"><h3>เพิ่มสินค้าใหม่</h3><form id="f"><input name="name" placeholder="ชื่อสินค้า" required><input name="unit" value="ชิ้น" placeholder="หน่วย" required><input name="price" type="number" min="0" placeholder="ราคาขาย (บาท)" required><input name="qty" type="number" min="0" placeholder="จำนวน" required><input name="min" type="number" min="0" placeholder="จุดสั่งซื้อเพิ่ม (ขั้นต่ำ)" required><button class="btn">เพิ่มสินค้า</button></form><small>สินค้าที่เพิ่มจะขึ้นหน้าแรกและหน้าสั่งซื้อทันที</small></div></main>
+<script src="db.js"></script><script>
+header('inventory.html');
+if(needManager()){mgrBar();
+function draw(){const s=DB.get('stock',[]),p=DB.get('products',[]);
+ $('#t').innerHTML=`<table><tr><th>สินค้า</th><th>ราคา</th><th>คงเหลือ</th><th>ขั้นต่ำ</th><th>สถานะ</th><th>จัดการ</th></tr>${s.map((x,i)=>{const pr=p.find(q=>q.id==x.id);return`<tr><td>${x.name}</td><td>${pr?fmt(pr.price)+'฿':'-'}</td><td>${x.qty} ${x.unit}</td><td>${x.min}</td><td class="${x.qty<=x.min?'low':'ok'}">${x.qty<=x.min?'ใกล้หมด':'ปกติ'}</td><td><button class="btn sm" onclick="add(${i})">รับเข้า</button> <button class="btn sm gray" onclick="del(${i})">ลบ</button></td></tr>`}).join('')}</table>`}
+function add(i){const n=parseFloat(prompt('จำนวนที่รับเข้า'));if(!(n>0))return;const s=DB.get('stock',[]);s[i].qty=Math.round((s[i].qty+n)*100)/100;DB.set('stock',s);draw()}
+function del(i){if(!confirm('ลบสินค้านี้?'))return;const s=DB.get('stock',[]),id=s[i].id;s.splice(i,1);DB.set('stock',s);DB.set('products',DB.get('products',[]).filter(p=>p.id!=id));draw()}
+$('#f').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=DB.get('stock',[]),p=DB.get('products',[]),id='p'+Date.now();
+ s.push({id,name:f.name,unit:f.unit,qty:+f.qty,min:+f.min});p.push({id,name:f.name,price:+f.price,e:'🎁',desc:'สินค้าใหม่ของร้าน',use:{[id]:1}});
+ DB.set('stock',s);DB.set('products',p);e.target.reset();e.target.unit.value='ชิ้น';draw()};
+draw();}
+</script></body></html>
